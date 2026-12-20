@@ -1,0 +1,42 @@
+name: Build macOS release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+      - name: Install build dependencies
+        run: uv sync --python 3.12 --extra build
+      - name: Build application bundle
+        run: uv run pyinstaller --clean --noconfirm FootballTrainingStudio.spec
+      - name: Create release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCH="$(uname -m)"
+          ARCHIVE="FootballTrainingStudio-macos-${ARCH}.zip"
+          mkdir -p release
+          cp -R dist/FootballTrainingStudio.app release/
+          cp README.md release/README.txt
+          cd release
+          ditto -c -k --sequesterRsrc --keepParent \
+            FootballTrainingStudio.app \
+            "../${ARCHIVE}"
+          echo "ARCHIVE=${ARCHIVE}" >> "$GITHUB_ENV"
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$ARCHIVE" \
+            --title "Football Training Studio ${GITHUB_REF_NAME}" \
+            --generate-notes

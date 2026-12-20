@@ -8,6 +8,29 @@ gespeichert und benötigen keine Cloud-Anbindung.
 
 ## Schnellstart
 
+### macOS-App ohne Python oder Terminal
+
+Für die erste Veröffentlichung kann die fertige App aus dem GitHub-Release
+heruntergeladen werden:
+
+1. Öffne den Release und lade die ZIP-Datei für deine Mac-Architektur herunter.
+2. Entpacke die ZIP-Datei.
+3. Ziehe `FootballTrainingStudio.app` in den Ordner `Programme`.
+4. Starte die App per Doppelklick.
+
+Die App startet einen lokalen Server und öffnet die Anwendung im Browser.
+Eine Python- oder `uv`-Installation ist nicht nötig. Die App bleibt lokal:
+Deine Daten werden unter `~/Library/Application Support/FootballTrainingStudio`
+gespeichert.
+
+Eine nicht signierte App kann beim ersten Start von macOS blockiert werden.
+Klicke dann mit der rechten Maustaste auf die App, wähle **Öffnen** und
+bestätige erneut **Öffnen**. Falls keine Öffnen-Schaltfläche erscheint,
+öffne **Systemeinstellungen → Datenschutz & Sicherheit** und wähle dort
+**Dennoch öffnen**.
+
+### Quellcode-Schnellstart
+
 Voraussetzungen:
 
 - [uv](https://docs.astral.sh/uv/) für Python-Umgebung und Abhängigkeiten

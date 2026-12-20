@@ -17,6 +17,10 @@ def application_data_dir() -> Path:
 
 
 def application_web_root() -> Path:
+    if getattr(sys, "frozen", False):
+        bundle_root = getattr(sys, "_MEIPASS", None)
+        if bundle_root:
+            return Path(bundle_root) / "frontend"
     return Path(__file__).resolve().parents[2] / "frontend"
 
 
