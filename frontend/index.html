@@ -1,0 +1,285 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Football Training Studio</title><style>
+*{box-sizing:border-box}body{margin:0;background:#111b23;color:#e5edf1;font:14px system-ui}header{display:flex;align-items:center;gap:16px;padding:15px 24px;border-bottom:1px solid #35444d}header strong{font-size:20px}button,input,select,textarea{font:inherit;color:inherit;background:#25343e;border:1px solid #43545e;border-radius:6px;padding:8px}button{cursor:pointer}button:hover,button.active{background:#356e58}button.primary{background:#27845e}main{display:grid;grid-template-columns:235px minmax(400px,1fr) 300px;gap:14px;padding:14px}aside,section.panel{background:#1b2932;border-radius:10px;padding:14px;min-width:0}h2{font-size:16px;margin:0 0 12px}h3{font-size:13px;color:#a9bec9;margin:18px 0 8px}label{display:block;color:#b8cbd3;margin:7px 0}input[type=number]{width:100%}input[type=color]{padding:2px;width:32px;height:30px}input[type=checkbox]{accent-color:#42aa7d} .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.role{display:flex;align-items:center;gap:6px;margin:5px 0}.role button{flex:1;text-align:left}.tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.board{background:#183c30;border-radius:9px;padding:10px}svg{display:block;width:100%;height:auto;touch-action:none;user-select:none} .stat{font-size:28px;font-weight:700;color:#8ce3b7}textarea{width:100%;min-height:100px;resize:vertical}#description{white-space:pre-wrap;line-height:1.55;color:#c5d6de}#archive{padding:20px;max-width:1100px;margin:auto}.entry{padding:12px;border-bottom:1px solid #43545e}.entry a{color:#8ce3b7}.entry p{color:#b8cbd3}summary{cursor:pointer}#saved button{display:block;width:100%;margin:5px 0;text-align:left}small{color:#a9bec9}#status{margin-left:auto;color:#8ce3b7} @media(max-width:1000px){main{grid-template-columns:190px 1fr}main>aside:last-child{grid-column:1/-1}}@media print{header,aside,.tools,#actions{display:none!important}main{display:block}body{background:white;color:black}.panel{background:white!important}#description{color:black}}
+
+#archiveList .missing-player-count {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-right: 7px;
+  vertical-align: middle;
+  color: #ff6868;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font: 800 12px/13px system-ui, sans-serif;
+  text-align: center;
+  cursor: help;
+}
+#pitch {background:#183c30;border-radius:4px;}
+#pitch.aiming * { cursor:crosshair!important; }
+#pitch .divider-hit:hover {stroke:#e2fff0;stroke-opacity:.2}
+#pitch [data-dim]:hover, #pitch [data-dim]:focus { fill:#ffde72; }
+#tools button {display:inline-flex; align-items:center; gap:5px; font-size:13px;}
+#tools svg {width:34px;height:12px;display:inline-block;}
+#hint {display:block;padding:8px 0 0;line-height:1.55;}
+#selection:not(:empty), #zoneEditor {background:#14232c;border:1px solid #354952;border-radius:9px;padding:12px;margin-top:12px;}
+#selection .selection-title {display:flex;align-items:center;justify-content:space-between;color:#dcf4ea;}
+#selection input[type=range]{margin:0 12px;vertical-align:middle}
+#selection .segment-form {display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:9px 0;}
+.segment-form label{margin:0;flex:1;min-width:76px;font-size:12px;}
+.segment-form input,#zoneValues input {display:block;box-sizing:border-box;width:100%;margin-top:4px;font-size:14px;font-variant-numeric:tabular-nums;}
+.segment-form button{font-size:13px;min-height:35px;}
+.angle-presets {display:flex;flex-wrap:wrap;gap:5px;margin:10px 0;}
+.angle-presets button {font-size:12px;padding:5px 8px;flex:1;}
+#zoneHeading{font-size:13px;color:#a6e8cd;}
+#zoneValues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:215px;overflow:auto;margin:8px 0;}
+#zoneValues label {margin:0;font-size:12px;}
+#zoneValues input {padding:7px 5px;}
+#zoneHelp {display:block;font-size:12px;line-height:1.45;margin:8px 0;}
+#equalZones{width:100%;font-size:12px;}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid #8ce3b7;outline-offset:2px;}
+[hidden]{display:none!important;}
+@media print{
+  .edit-only,#hint,#selection,.divider-hit,.hit-line { display:none!important; }
+  #pitch {print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+}
+
+#materialPalette {border-top:1px solid #354952; margin-top:17px; padding-top:14px;}
+#materialPalette h2 {margin-bottom:10px;}
+#materialTools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 7px;}
+#materialTools button {position:relative;display:flex;align-items:center;text-align:left;gap:4px;
+  min-height:44px;padding:5px 4px;font-size:12px;line-height:1.15;}
+#materialTools button.active {border-color:#8ce3b7;background:#285c48;color:#fff;}
+#materialTools svg {width:23px;height:23px;flex-shrink:0;}
+#materialTools small {display:block;font-size:11px;margin-top:2px;color:#b9cdd7;}
+#materialTools button.active small {color:#dcf4ea;}
+.material-count {position:absolute;top:-6px;right:-4px;min-width:18px;padding:1px 4px;
+  text-align:center;color:#0b3529;background:#91e6ba;font-size:11px;line-height:14px;
+  border-radius:10px;font-weight:700;border:1px solid #142b23;font-variant-numeric:tabular-nums;}
+.material-choice {display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;}
+.material-choice select {font-size:13px;min-width:0;padding:7px;}
+#materialOptions:not(:empty) {margin-top:11px;}
+#materialOptions select {min-width:92px;}
+#selection .material-choice {max-width:310px;justify-content:flex-start;gap:12px;}
+#selection .slider {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;}
+#selection .slider output {min-width:44px;color:#9be2bf;font-variant-numeric:tabular-nums;}
+#description {white-space:normal;overflow-wrap:anywhere;}
+#summaryTitle {color:#eef8ff;font-weight:600;margin-bottom:6px;}
+#summaryData,#summaryNotes {white-space:pre-wrap;}
+#summaryNotes:not(:empty) {margin-top:10px;}
+#materialSummary {margin-top:12px;border-top:1px solid #354952;padding-top:10px;}
+#materialSummary h3 {margin:0 0 6px;color:#c5f3dd;}
+#materialList {margin:0;padding:0;list-style:none;font-size:13px;}
+#materialList li {display:flex;gap:8px;align-items:baseline;padding:2px 0;}
+#materialList strong {color:#8ce3b7;min-width:30px;font-variant-numeric:tabular-nums;text-align:right;}
+@media (max-width:1000px){
+  #designer {grid-template-columns:215px minmax(0,1fr);}
+  #materialTools button {font-size:11px;gap:2px;}
+  #materialTools svg {width:20px;}
+}
+@media print {
+  #designer {padding:0;}
+  #designer > aside:last-child {display:block!important;padding:0 14px;background:white;}
+  #designer > aside:last-child > :not(#description),#summaryTitle {display:none!important;}
+  #description {font-size:11pt;color:#111;line-height:1.45;}
+  #materialSummary {break-inside:avoid;border-top:1px solid #b5c5bd;}
+  #materialSummary h3,#materialList strong {color:#102a23;}
+  #materialList {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 16px;font-size:10pt;}
+  .board {break-inside:avoid;}
+}
+#presetPanel {margin-top:16px;border-top:1px solid #354952;padding-top:12px;}
+.preset-title {display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
+.preset-title label {font-size:14px;font-weight:650;color:#d7e8ee;margin:0;}
+#presetReset {border:none;background:none;padding:2px 0 2px 8px;color:#90e6bb;font-size:12px;}
+#presetReset:hover {text-decoration:underline;}
+#pitchPreset {width:100%;font-size:13px;border-color:#487166;background:#1a3b34;}
+#presetInfo,#sideHelp {display:block;line-height:1.45;margin-top:7px;}
+#markingLabel,#crossBandLabel {display:flex;align-items:flex-start;gap:6px;line-height:1.35;font-size:12px;}
+#markingLabel input,#crossBandLabel input {margin:2px 0 0;}
+#sidePanel {margin:14px 0 12px;border:1px solid #38515a;border-radius:9px;padding:10px;background:#14232c;}
+#sidePanel summary {font-size:13px;color:#d5eee3;font-weight:650;}
+#sideTotal {float:right;font-size:12px;font-weight:500; color:#99e6bf;}
+.side-head,.side-row {display:grid;grid-template-columns:minmax(58px,1fr) minmax(88px,1.42fr) minmax(50px,.78fr);gap:5px;align-items:center;}
+.side-head {font-size:11px;color:#a6bbc9;margin:11px 0 4px;}
+.side-row {padding:5px 0;border-top:1px solid #2c414b;}
+.side-row:focus-within .side-name {color:#ffd968;}
+.side-row input,.side-row select {display:block;width:100%;min-width:0;padding:6px 3px;font-size:12px;}
+.side-row input:disabled {opacity:.55;}
+.side-name {display:flex;align-items:center;gap:4px;font-size:12px;line-height:1.15;}
+.side-name svg {width:16px;height:16px;flex-shrink:0;}
+.side-row .material-choice {grid-column:2/-1;margin:0;font-size:12px;gap:5px;}
+.side-row .material-choice select {width:85px;}
+#sideNotice {font-size:12px;line-height:1.45;color:#ffe292;background:#413824;border-radius:6px;padding:8px;margin:6px 0 10px;}
+#pitch .side-hit {cursor:pointer;stroke:transparent;stroke-width:13;}
+#pitch .side-hit:hover,#pitch .side-hit.highlight {stroke:#ffdd6c;stroke-opacity:.55;stroke-width:6;}
+#selection .edge-info {display:block;line-height:1.45;margin:7px 0 3px;}
+@media print{.side-hit {display:none!important}}
+</style><link rel="stylesheet" href="studio.css"><header class="studio-head">
+  <div class="brand">
+    <svg viewBox="0 0 42 32" width="38" height="30" aria-hidden="true">
+      <g fill="none" stroke="#90e7b5" stroke-width="1.7">
+        <rect x="2" y="2" width="38" height="28" rx="3"/><path d="M21 2V30M2 9H8V23H2M40 9H34V23H40"/><circle cx="21" cy="16" r="5"/>
+      </g>
+    </svg>
+    <strong>Football Training Studio</strong><small>0.1.0 · Testversion</small>
+  </div>
+  <nav aria-label="Arbeitsbereiche">
+    <button id="navDesign" class="active">Designer</button>
+    <button id="navPlan">Planer <span id="planBadge" hidden></span></button>
+    <button id="navPlanned">Geplante Einheiten</button>
+    <button id="navCalendar">Kalender</button>
+    <button id="navArchive">Archiv</button>
+    <button id="navCatalog">Katalog</button>
+  </nav>
+</header>
+<div id="status" role="status"></div>
+<div id="storageWarning" role="alert" hidden><span id="storageText"></span><button id="retrySave">Erneut speichern</button></div>
+<main id="designer"><aside><h2>Mannschaften</h2><small>Farben aktivieren, dann zum Platzieren auswählen.</small><div id="roles"></div>
+<section id="materialPalette" aria-labelledby="materialHeading">
+  <h2 id="materialHeading">Material</h2>
+  <div id="materialTools" role="group" aria-label="Material platzieren"></div>
+  <div id="materialOptions"></div>
+</section>
+<h3>Gespeicherte Entwürfe</h3><button id="new">+ Neuer Entwurf</button><div id="saved"></div></aside><section class="panel"><h2 id="liveTitle"></h2><div class="tools" id="tools"></div><div id="cutPanel" class="cut-panel" hidden>
+  <div id="cutList"></div>
+  <div id="cutDraft" hidden>
+    <div id="cutNote" role="status"></div>
+    <div class="commands"><button id="cutBack">Punkt zurück</button><button id="cutFlip">Seite wechseln</button>
+    <button id="cutCancel">Abbrechen</button><button class="primary" id="cutApply">Übernehmen</button></div>
+  </div>
+</div><div class="board"><svg id="pitch" viewBox="0 0 900 600" aria-label="Trainingsfeld"></svg></div><small id="hint" role="status">Werkzeug wählen und auf das Feld klicken.</small><div id="selection"></div><div class="tools" id="actions" style="margin-top:12px"><button id="undo">Rückgängig</button><button id="remove">Auswahl löschen</button><button id="clear">Feld leeren</button><button id="save" class="primary">Speichern</button><button onclick="print()">Drucken / PDF</button></div>
+<div id="add-to-plan" class="commands">
+  <button id="addToCatalog">Zum Katalog hinzufügen</button>
+  <button id="addToPlanner" class="primary">Zu Planer hinzufügen</button>
+  <button id="updatePlannedItem" hidden>Im Planer aktualisieren</button>
+</div></section><aside><h2>Trainingsdaten</h2><label>Grundtitel<input id="base" style="width:100%" placeholder="z. B. Possession Game"></label><label>Kategorie<input id="category" style="width:100%" list="categoryOptions" placeholder="z. B. Rondo"></label>
+<datalist id="categoryOptions"><option value="Rondo"><option value="SSG"><option value="MSG"><option value="Possession Game"><option value="Situation Game"><option value="Positionsspiel"><option value="Passform"><option value="Warmup"><option value="Athletik"><option value="Torschuss"><option value="Umschalten"></datalist>
+<div class="stat" id="format"></div><small id="count"></small><section id="presetPanel" aria-label="Feldvorlagen">
+  <div class="preset-title">
+    <label for="pitchPreset">Feldvorlage</label>
+    <button id="presetReset" type="button" title="Ursprüngliche Maße und Tore wiederherstellen">Zurücksetzen</button>
+  </div>
+  <select id="pitchPreset" aria-describedby="presetInfo"></select>
+  <small id="presetInfo"></small><button id="editSides">Tore je Seite einstellen</button>
+  <label id="markingLabel"><input type="checkbox" id="markings"> Platzmarkierungen zeigen</label>
+  <button id="cutNow" hidden>Feld zuschneiden</button>
+</section>
+<h3>Feldgröße (m)</h3><div class="pair"><label>Breite<input id="width" type="number" min="1" max="200" step="any" value="30"></label><label>Tiefe<input id="depth" type="number" min="1" max="200" step="any" value="20"></label></div><label>Feldform<select id="shape"><option value="rect">Rechteck</option><option value="square">Quadrat</option><option value="trap">Trapez</option><option value="hex">Sechseck</option><option value="none">Keine Form</option><option value="free">Freie Form</option></select></label><label id="toplabel">Obere Breite (Trapez, m)<input id="topwidth" type="number" min="1" value="20"></label><label id="hexlabel">Untere Breite (Sechseck, m)<input id="hexbase" type="number" min="1" value="15"></label><details id="sidePanel">
+  <summary>Tore je Seite <span id="sideTotal"></span></summary>
+  <small id="sideCaption"></small>
+  <div class="side-head" aria-hidden="true"><span>Seite</span><span>Torart</span><span>Anzahl</span></div>
+  <div id="sideRows"></div>
+  <small id="sideHelp">Gleiche Abstände zwischen den Toren und zu beiden Rändern. Frei platzierte Tore bleiben separat.</small>
+</details>
+<div id="sideNotice" role="status" hidden></div>
+<h3>Zonen</h3>
+<div class="pair"><label>Vertikal<input id="zones" type="number" min="1" max="30" value="1"></label>
+<label>Horizontal<input id="zoneRows" type="number" min="1" max="30" value="1"></label></div>
+<div id="zoneEditor" hidden>
+<strong id="zoneHeading"></strong>
+<div id="zoneValues"></div>
+<small id="zoneHelp" role="status"></small>
+<button id="equalZones">Gleich verteilen</button>
+</div><div id="rowEditor" hidden>
+<strong id="rowHeading"></strong><div id="rowValues"></div>
+<small id="rowHelp" role="status"></small><button id="equalRows">Gleich verteilen</button>
+</div><h3>Zeitplanung (Minuten)</h3><div class="pair"><label>Durchgänge<input id="rounds" type="number" min="1" step="1" value="4"></label><label>Je Durchgang<input id="duration" type="number" min="0" step="0.5" value="3"></label><label>Pause<input id="pause" type="number" min="0" step="0.5" value="1"></label><label>Erklärung (optional)<input id="intro" type="number" min="0" step="0.5" value="0"></label></div><div class="stat" id="total"></div><small id="breakdown"></small><h3>Regeln</h3><select id="ruleSelect" aria-label="Regel hinzufügen"></select><div id="rules"></div><div style="display:flex;gap:5px"><input id="customRule" placeholder="Eigene Regel" style="min-width:0;width:100%"><button id="addRule">+</button></div><h3>Eigene Hinweise</h3><textarea id="notes" placeholder="Coachingpunkte, Ablauf …"></textarea><h3>Automatische Beschreibung</h3><div id="description">
+  <div id="summaryTitle"></div>
+  <div id="summaryData"></div>
+  <div id="materialSummary" hidden>
+    <h3>Material</h3>
+    <ul id="materialList" aria-live="polite" aria-label="Material auf dem Feld"></ul>
+  </div>
+  <div id="summaryNotes"></div>
+</div></aside></main><section id="archive" class="screen" hidden>
+  <div class="page-head">
+    <div><h1 id="archiveTitle">Archiv</h1><p id="archiveSub"></p></div>
+    <label class="upload-button">PDFs importieren<input id="upload" type="file" accept="application/pdf,.pdf" multiple></label>
+  </div>
+  <div class="collection-controls">
+    <div class="search-line">
+      <select id="formSource" aria-label="Quelle der Trainingsformen"><option value="all">Alle Formen</option><option value="own">Eigene Formen</option><option value="pdf">PDF-Formen</option><option value="missing">! Spieleranzahl fehlt</option></select>
+      <input id="search" type="search" aria-label="Suche in Einheiten oder Formen" placeholder="Titel, Regel oder Text suchen">
+      <button id="addFilter">+ Filter</button><button id="resetFilters">Zurücksetzen</button>
+    </div>
+    <div id="filters"></div>
+    <small id="filterHelp" hidden>UND (+), ODER (O), NICHT (−). UND und NICHT vor ODER. Unbekannte Spielerzahlen zählen bei der Zahlensuche als offen.</small>
+  </div>
+  <div class="view-label" id="hits" role="status"></div>
+  <div id="archiveList"></div>
+</section>
+<section id="planner" class="screen" hidden>
+  <div class="page-head"><div><h1>Planer</h1><p id="planHint">Aktuelle Trainingseinheit</p></div>
+    <div class="commands"><button id="newPlan">+ Neue Einheit</button><button id="printPlan">Drucken / PDF</button></div>
+  </div>
+  <div class="plan-layout">
+    <div class="plan-main">
+      <div class="sheet plan-fields">
+        <label>Name der Einheit<input id="planName" placeholder="z. B. U19 · Umschalten"></label>
+        <label>Datum<input type="date" id="planDay" min="1900-01-01" max="9999-12-31"></label>
+        <label>Beginn<input type="time" step="60" id="planTime"></label>
+      </div>
+      <div class="subhead"><h2>Ablauf</h2><span id="planCount" class="muted"></span></div>
+      <div id="planItems"></div>
+      <div class="commands plan-add">
+        <button id="fromDesigner">Zum Designer</button>
+        <button id="fromCatalog">+ Aus Katalog</button>
+        <button id="fromArchive">+ Ganze Einheit</button>
+      </div>
+      <label class="plan-notes">Notizen zur Einheit<textarea id="planNotes" placeholder="Schwerpunkte, Platz, Material …"></textarea></label>
+    </div>
+    <div class="sheet plan-summary">
+      <div class="view-label">Gesamtzeit</div>
+      <strong class="big-time" id="planTotal" aria-live="polite"></strong>
+      <p class="plan-time" id="planRange"></p>
+      <p id="planMissing" class="caution" hidden></p>
+      <button class="primary" id="schedulePlan">Einheit einplanen</button>
+      <button id="viewPlanDay" hidden>Im Kalender zeigen</button>
+      <button id="cancelSchedule" hidden>Aus Kalender nehmen</button>
+      <small id="saveState" role="status"></small>
+    </div>
+  </div>
+  <div id="planPrint"></div>
+</section>
+<section id="planned" class="screen" hidden>
+  <div class="page-head"><div><h1>Geplante Einheiten</h1><p>Gespeicherte Einheiten und begonnene Planungen</p></div>
+    <button id="newPlanned" class="primary">+ Neue Einheit</button>
+  </div>
+  <div id="plannedList"></div>
+</section>
+<section id="calendar" class="screen" hidden>
+  <div class="page-head">
+    <div><h1>Kalender</h1><p>Archivierte PDFs und selbst geplante Einheiten</p></div>
+    <div class="commands"><button id="calendarToday">Heute</button><button id="lastSession">Letzter Termin</button><button id="nextSession">Nächster Termin</button></div>
+  </div>
+  <div class="calendar-layout">
+    <div class="sheet month-sheet">
+      <div class="month-controls">
+        <button id="prevMonth" aria-label="Vorheriger Monat">‹</button>
+        <h2 id="monthLabel"></h2>
+        <button id="nextMonth" aria-label="Nächster Monat">›</button>
+      </div>
+      <div class="weekdays"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+      <div id="monthGrid"></div>
+      <div class="legend"><span class="dot-pdf">PDF-Einheit</span><span class="dot-plan">Eigene Planung</span></div>
+    </div>
+    <div class="sheet day-sheet">
+      <label for="selectedDay" class="view-label" id="dayLabel">Ausgewählter Tag</label>
+      <input type="date" min="1900-01-01" max="9999-12-31" id="selectedDay">
+      <div id="dayList"></div>
+      <button id="planToday" class="primary">+ Für diesen Tag planen</button>
+      <label class="upload-button outline">PDF für diesen Tag importieren<input type="file" id="dayUpload" multiple accept="application/pdf,.pdf"></label>
+      <small>Der gewählte Tag gilt für alle hier importierten PDFs. Die Originaldateien bleiben unverändert.</small>
+    </div>
+  </div>
+</section>
+<dialog id="metaDialog" aria-labelledby="metaTitle">
+  <h2 id="metaTitle"></h2><p id="metaCaption"></p>
+  <form id="metaForm"><div id="metaFields"></div><small id="metaError" role="alert"></small>
+    <div class="commands"><button type="button" id="metaCancel">Abbrechen</button>
+    <button type="submit" class="primary" id="metaSave">Speichern</button></div>
+  </form>
+</dialog>
+<div id="keeperMenu" hidden role="group" aria-label="Torwart zuordnen"></div>
+<script src="geometry.js"></script><script src="equipment.js"></script><script src="pitches.js"></script>
+<script src="sessions.js"></script><script src="app.js"></script><script src="studio.js"></script></html>
