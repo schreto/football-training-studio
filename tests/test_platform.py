@@ -9,16 +9,16 @@ from football_training_studio.platform import application_web_root
 def test_application_data_dir_follows_platform(monkeypatch, tmp_path):
     if os.name == "nt":
         monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
-        expected = tmp_path / "FootballTrainingStudio" / "0.2.0"
+        expected = tmp_path / "FootballTrainingStudio" / "0.2.1"
     elif sys.platform == "darwin":
         monkeypatch.setenv("HOME", str(tmp_path))
         expected = (
             tmp_path / "Library" / "Application Support"
-            / "FootballTrainingStudio" / "0.2.0"
+            / "FootballTrainingStudio" / "0.2.1"
         )
     else:
         monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-        expected = tmp_path / "FootballTrainingStudio" / "0.2.0"
+        expected = tmp_path / "FootballTrainingStudio" / "0.2.1"
     assert application_data_dir() == expected
 
 

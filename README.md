@@ -1,6 +1,6 @@
 # Football Training Studio
 
-Version `0.2.0` — eine lokale Anwendung für Trainingsdesign, Planung,
+Version `0.2.1` — eine lokale Anwendung für Trainingsdesign, Planung,
 Katalogisierung und PDF-Archivierung.
 
 Die Anwendung läuft local first: Daten werden ausschließlich lokal
@@ -67,9 +67,9 @@ Anwendungsdatenordner:
 
 | Betriebssystem | Datenordner |
 |---|---|
-| Windows | `%LOCALAPPDATA%\FootballTrainingStudio\0.2.0` |
-| macOS | `~/Library/Application Support/FootballTrainingStudio/0.2.0` |
-| Linux | `$XDG_DATA_HOME/FootballTrainingStudio/0.2.0` oder `~/.local/share/FootballTrainingStudio/0.2.0` |
+| Windows | `%LOCALAPPDATA%\FootballTrainingStudio\0.2.1` |
+| macOS | `~/Library/Application Support/FootballTrainingStudio/0.2.1` |
+| Linux | `$XDG_DATA_HOME/FootballTrainingStudio/0.2.1` oder `~/.local/share/FootballTrainingStudio/0.2.1` |
 
 ## Entwicklung
 

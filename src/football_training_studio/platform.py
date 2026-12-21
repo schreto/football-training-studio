@@ -13,7 +13,7 @@ def platform_data_home() -> Path:
 
 
 def application_data_dir() -> Path:
-    return platform_data_home() / "FootballTrainingStudio" / "0.2.0"
+    return platform_data_home() / "FootballTrainingStudio" / "0.2.1"
 
 
 def application_web_root() -> Path:

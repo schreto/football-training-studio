@@ -1,4 +1,4 @@
-Football Training Studio · 0.2.0
+Football Training Studio · 0.2.1
 
 Start und Daten
 ----------------
@@ -16,10 +16,10 @@ Start und Daten
    Kalender leer. Über „PDFs importieren“ kannst du Testdateien laden.
 
 Die Testdaten liegen im lokalen Datenverzeichnis des Betriebssystems:
-Windows: %LOCALAPPDATA%\FootballTrainingStudio\0.2.0
-macOS:   ~/Library/Application Support/FootballTrainingStudio/0.2.0
-Linux:   $XDG_DATA_HOME/FootballTrainingStudio/0.2.0
-         oder ~/.local/share/FootballTrainingStudio/0.2.0
+Windows: %LOCALAPPDATA%\FootballTrainingStudio\0.2.1
+macOS:   ~/Library/Application Support/FootballTrainingStudio/0.2.1
+Linux:   $XDG_DATA_HOME/FootballTrainingStudio/0.2.1
+         oder ~/.local/share/FootballTrainingStudio/0.2.1
 
 Die Datei planung.sqlite3 enthält eigene Katalogformen, die Auswahl
 der PDF-Seiten im Katalog, Einheiten und Kalenderdaten. Sichere immer den

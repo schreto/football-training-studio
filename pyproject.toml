@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "football-training-studio"
-version = "0.2.0"
+version = "0.2.1"
 description = "Local-first football training planning studio"
 requires-python = ">=3.12,<3.14"
 dependencies = [
