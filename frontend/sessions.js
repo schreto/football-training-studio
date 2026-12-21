@@ -30,13 +30,58 @@ const Sessions=(()=>{
     const rounds=Math.max(1,Math.floor(+fields.rounds||1)), m=k=>Math.max(0,+fields[k]||0);
     return rounds*m('duration')+(rounds-1)*m('pause')+m('intro');
   }
+  // Legacy items have no parallelId and each occupy their own time slot.
+  // A parallel block consists of consecutive forms with the same id.
+  function steps(items){
+    const slots=[];
+    items.forEach((item,index)=>{
+      let slot=slots[slots.length-1];
+      if(!item.parallelId||!slot||slot.id!==item.parallelId){
+        slot={id:item.parallelId,index,items:[],seconds:0,unknown:0};
+        slots.push(slot);
+      }
+      slot.items.push(item);
+      if(item.minutes==null)slot.unknown++;
+      else slot.seconds=Math.max(slot.seconds,Math.round(item.minutes*60));
+    });
+    let elapsed=0;
+    for(const slot of slots){
+      slot.parallel=slot.items.length>1;
+      slot.from=elapsed===null?null:elapsed/60;
+      slot.minutes=slot.seconds/60;
+      if(slot.unknown)elapsed=null;
+      else if(elapsed!==null)elapsed+=slot.seconds;
+    }
+    return slots;
+  }
   function totals(items){
     let seconds=0,unknown=0;
-    for(const entry of items){
-      if(entry.minutes==null)unknown++;
-      else seconds+=Math.round(entry.minutes*60);
+    for(const slot of steps(items)){
+      seconds+=slot.seconds;unknown+=slot.unknown;
     }
     return {minutes:seconds/60,unknown};
+  }
+  // Absence of the passive flag means active, including in older snapshots.
+  function isParticipant(o){
+    return o?.type==='player'||o?.type==='keeper';
+  }
+  function roster(objects){
+    let active=0,passive=0;
+    for(const o of objects){
+      if(!isParticipant(o))continue;
+      if(o.passive===true)passive++;else active++;
+    }
+    return {active,passive,total:active+passive};
+  }
+  function participationText({active,passive}){
+    return passive?' · '+active+' aktiv · '+passive+' passiv':'';
+  }
+  function playerCount(item){
+    if(item.groupPlayers!=null)return item.groupPlayers;
+    if(item.kind==='design'){
+      return roster(item.state.objects).total||null;
+    }
+    return item.players||null;
   }
   function clock(start,minutes){
     if(!start||minutes==null)return '';
@@ -52,7 +97,7 @@ const Sessions=(()=>{
     return {id:uuid(),kind:'design',title,state:clone(state),minutes:duration(state.fields)};
   }
   function page(doc,p){
-    return {id:uuid(),kind:'pdf',doc,page:p.page,title:p.title,minutes:p.minutes??null};
+    return {id:uuid(),kind:'pdf',doc,page:p.page,title:p.title,minutes:p.minutes??null,players:p.players??null};
   }
   function daysOf(data,unit){
     return data.dates[unit.id]??(unit.date?[unit.date]:[]);
@@ -70,5 +115,5 @@ const Sessions=(()=>{
     }
     return events.sort((a,b)=>a.day.localeCompare(b.day)||a.start.localeCompare(b.start)||a.title.localeCompare(b.title,'de'));
   }
-  return {clone,uuid,today,dateLabel,monthGrid,moveMonth,duration,totals,clock,blank,design,page,daysOf,datesFor,allEvents};
+  return {clone,uuid,today,dateLabel,monthGrid,moveMonth,duration,steps,totals,isParticipant,roster,participationText,playerCount,clock,blank,design,page,daysOf,datesFor,allEvents};
 })();

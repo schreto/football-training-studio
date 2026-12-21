@@ -1,4 +1,4 @@
-Football Training Studio · 0.1.0
+Football Training Studio · 0.2.0
 
 Start und Daten
 ----------------
@@ -16,19 +16,32 @@ Start und Daten
    Kalender leer. Über „PDFs importieren“ kannst du Testdateien laden.
 
 Die Testdaten liegen im lokalen Datenverzeichnis des Betriebssystems:
-Windows: %LOCALAPPDATA%\FootballTrainingStudio\0.1.0
-macOS:   ~/Library/Application Support/FootballTrainingStudio/0.1.0
-Linux:   $XDG_DATA_HOME/FootballTrainingStudio/0.1.0
-         oder ~/.local/share/FootballTrainingStudio/0.1.0
-
-Die Datei Studio-Test.html im Hauptordner ist ein separater Schnelltest,
-der ausschließlich den Browser verwendet. Die beiden Varianten teilen
-keine Daten. Für PDF-Import und Archiv verwende den gemeinsamen
-Python-Einstiegspunkt.
+Windows: %LOCALAPPDATA%\FootballTrainingStudio\0.2.0
+macOS:   ~/Library/Application Support/FootballTrainingStudio/0.2.0
+Linux:   $XDG_DATA_HOME/FootballTrainingStudio/0.2.0
+         oder ~/.local/share/FootballTrainingStudio/0.2.0
 
 Die Datei planung.sqlite3 enthält eigene Katalogformen, die Auswahl
 der PDF-Seiten im Katalog, Einheiten und Kalenderdaten. Sichere immer den
 gesamten Datenordner mit den Originalen und Entwürfen.
+
+Aktive und passive Spieler/-innen
+---------------------------------
+Wähle links unter „Mannschaften“ den Status „Aktiv“ oder „Passiv“ und
+dann eine Teamfarbe. Aktive Personen werden normal dargestellt. Passive
+Personen erhalten einen gestrichelten Rand und ohne Positionskürzel
+zusätzlich ein Pausensymbol.
+
+Über Rechtsklick oder Strg + Klick auf einen Spielerkreis oder einen
+Torwart kannst du den Status nachträglich ändern. Verschieben allein
+ändert ihn nicht. Die Gesamtzahl wird in der Planung verwendet; die
+Anzeige zeigt zusätzlich, wie viele Personen aktiv und passiv sind.
+
+Tore einem Team zuordnen
+------------------------
+Klicke mit Rechtsklick oder Strg + Klick auf ein Tor und wähle ein
+aktives Team. Die Torfarbe folgt der Teamfarbe. Mehrere Tore können
+zum selben Team gehören. „Ohne Team“ hebt die Zuordnung auf.
 
 Designer, Torwart und Coach
 ---------------------------
@@ -62,6 +75,18 @@ du die Gesamtzahl und die Verteilung der Torhüter.
 
 In Entwürfen bis einschließlich 1.6 starten Torhüter ohne Zuordnung.
 C steht weiterhin für Coach und zählt nicht als Spieler/-in.
+
+Red Zone anpassen
+-----------------
+Wähle „Red Zone“ und klicke zwei gegenüberliegende Ecken an. Bei einer
+vorhandenen Fläche öffnet ein Rechtsklick die Bearbeitung. Verschiebe
+die Fläche mit der Maus oder ziehe an den weißen Griffen. Unter dem
+Spielfeld kannst du Breite, Tiefe und Winkel eingeben und die Deckkraft
+am Regler einstellen.
+
+„Ecken einzeln ziehen“ zeigt gelbe Griffe für eine freie Form. „Größe
+ändern“ skaliert die angepasste Fläche. „Rechteck wiederherstellen“
+setzt Form und Winkel zurück.
 
 Spielerkreise beschriften
 -------------------------
@@ -159,6 +184,18 @@ Eine Einheit planen
    auf „Lokal gespeichert“. Über „Geplante Einheiten“ kannst du Einheiten
    erneut öffnen, duplizieren oder löschen. „Aus Kalender nehmen“ erhält
    die Planung und nimmt nur den Termin zurück.
+
+Mehrere Gruppen gleichzeitig planen
+------------------------------------
+1. Füge eine Trainingsform zum Planer hinzu. Trage bei „Anwesende
+   Spieler/-innen“ die Gesamtzahl ein.
+2. Klicke an der Form auf „Parallel planen“. Der Planer schlägt eine
+   passende Anzahl Gruppen vor. „+ Gruppe“ fügt eine Kopie hinzu.
+3. Wähle für weitere Gruppen einen Entwurf, einen Katalogeintrag oder
+   eine Form aus dem Ablauf. Prüfe Spielerzahl und Minuten je Gruppe.
+4. Die Gruppen starten gemeinsam. Die längste Dauer bestimmt den
+   Abschnitt. „Gruppen bearbeiten“ öffnet die Aufteilung erneut.
+   „Nacheinander“ macht daraus einzelne aufeinanderfolgende Formen.
 
 Kalender
 --------
@@ -359,6 +396,19 @@ Beim Ändern des Winkels bleibt der Startpunkt fest.
 Ein Rechtsklick oder Strg+Klick auf einen Weg aktiviert die Pfeilspitze.
 Klicke dann auf das neue Ziel. Du kannst auch direkt mit gedrückter
 rechter Maustaste ziehen oder „Endpunkt setzen“ wählen. Esc bricht ab.
+
+Mehrere Bälle nummerieren
+-------------------------
+Oben unter „Nummerierung“ kannst du bis zu sechs Bälle wählen. Pass-
+und Dribble-Aktionen desselben Balls erhalten eine eigene laufende
+Nummer. Gleiche Nummern beginnen gleichzeitig. Die Beschreibung und
+der Ausdruck zeigen die Reihenfolge für jeden Ball.
+
+Klicke mit „Auswählen / verschieben“ auf einen Pass oder ein Dribble.
+Unter dem Feld lässt sich die Nummer ändern. Bei mehreren Bällen kannst
+du dort auch den Ball wechseln. Eine Änderung der Ballanzahl verteilt
+bereits gezeichnete Aktionen neu; „Rückgängig“ stellt die Zuordnung
+wieder her.
 
 Teams und PDF-Erkennung
 ------------------------

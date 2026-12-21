@@ -44,7 +44,30 @@ def validate(state: dict) -> None:
             raise ValueError("Ungültige Startzeit")
         if entry["scheduled"] and not entry["day"]:
             raise ValueError("Für eine geplante Einheit fehlt das Datum")
+        capacity = entry.get("squadSize")
+        if capacity is not None and (
+            type(capacity) is not int or capacity < 1
+        ):
+            raise ValueError("Ungültige Anzahl der Anwesenden")
+        closed = set()
+        active = None
         for item in entry["items"]:
+            parallel = item.get("parallelId")
+            if parallel is not None and (
+                not isinstance(parallel, str)
+                or not parallel
+                or parallel in closed
+            ):
+                raise ValueError("Parallele Gruppen müssen zusammenstehen")
+            if parallel != active:
+                if active is not None:
+                    closed.add(active)
+                active = parallel
+            people = item.get("groupPlayers")
+            if people is not None and (
+                type(people) is not int or people < 1
+            ):
+                raise ValueError("Ungültige Gruppengröße")
             minutes = item["minutes"]
             if minutes is not None and (
                 not isinstance(minutes, (int, float))

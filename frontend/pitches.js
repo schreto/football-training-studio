@@ -30,7 +30,7 @@ const Pitches = (() => {
       const dx=(z[0]-a[0])*b.metresX,dy=(z[1]-a[1])*b.metresY;
       const length=Math.hypot(dx,dy);
       if(length<.0001)return;
-      const angle=Geometry.degrees(Math.round((Math.atan2(dy,dx)*180/Math.PI+inward)/45)*45);
+      const angle=Geometry.degrees(Math.atan2(dy,dx)*180/Math.PI+inward);
       result.push({key,name,a,z,angle,length});
     }
     const p=poly;
@@ -58,9 +58,9 @@ const Pitches = (() => {
     return goals.every(o=>o.type===first.type&&Equipment.width(o)===Equipment.width(first))?
       first.type:'mixed';
   }
-  function make(edge,type,count,miniWidth=Equipment.miniDefault) {
+  function make(edge,type,count) {
     return Array.from({length:count},()=>Equipment.create(type,
-      {x:0,y:0,side:edge.key,mouth:true,angle:edge.angle},miniWidth));
+      {x:0,y:0,side:edge.key,mouth:true,angle:edge.angle}));
   }
   function needed(goals){
     return goals.reduce((s,o)=>s+Equipment.width(o),0);

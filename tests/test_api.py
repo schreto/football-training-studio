@@ -48,6 +48,52 @@ def test_design_and_planning_api():
         assert "error" in conflict.json()
 
 
+def test_parallel_planning_validation():
+    with app_client() as client:
+        session = {
+            "id": "session-1",
+            "name": "Parallel",
+            "day": "",
+            "start": "",
+            "notes": "",
+            "scheduled": False,
+            "squadSize": 12,
+            "items": [
+                {
+                    "id": "item-1",
+                    "kind": "design",
+                    "title": "A",
+                    "minutes": 10,
+                    "state": {},
+                    "parallelId": "group-1",
+                    "groupPlayers": 6,
+                },
+                {
+                    "id": "item-2",
+                    "kind": "design",
+                    "title": "B",
+                    "minutes": 15,
+                    "state": {},
+                    "parallelId": "group-1",
+                    "groupPlayers": 6,
+                },
+            ],
+        }
+        state = {
+            "revision": 0,
+            "current": "session-1",
+            "sessions": [session],
+            "dates": {},
+        }
+        assert client.post("/api/planning", json=state).status_code == 200
+
+        session["items"][1]["parallelId"] = "group-2"
+        session["items"][1]["groupPlayers"] = 0
+        invalid = client.post("/api/planning", json={**state, "revision": 1})
+        assert invalid.status_code == 400
+        assert "Ungültige Gruppengröße" in invalid.json()["error"]
+
+
 def test_pdf_import_and_static_frontend():
     with app_client() as client:
         document = pymupdf.open()
