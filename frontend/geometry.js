@@ -82,3 +82,51 @@ const Geometry = (() => {
 
   return {box, degrees, metrics, align, polygon, divider, shares, resizeZone, slideDivider};
 })();
+
+// A Red Zone keeps its original two-corner storage for older designs.
+// Local coordinates are measured in metres so rotation stays true on a non-square pitch.
+const RedZone=(()=>{
+  const rect=[[0,0],[1,0],[1,1],[0,1]];
+  function metrics(o,b){
+    const w=Math.abs(o.x2-o.x)*b.metresX,h=Math.abs(o.y2-o.y)*b.metresY;
+    const cx=(o.x2+o.x)*b.metresX/2,cy=(o.y2+o.y)*b.metresY/2;
+    const angle=o.angle||0, a=angle*Math.PI/180, c=Math.cos(a),s=Math.sin(a);
+    const local=(x,y)=>[x*c-y*s,x*s+y*c];
+    const world=(x,y)=>[cx+x*c+y*s,cy-x*s+y*c];
+    const shape=o.redPoints||rect;
+    const points=shape.map(([x,y])=>{
+      const [u,v]=world((x-.5)*w,(y-.5)*h);
+      return [u/b.metresX,v/b.metresY];
+    });
+    return {w,h,cx,cy,angle,shape,points,local,world};
+  }
+  function resize(o,b,w,h,angle,cx,cy){
+    return {...o,x:(cx-w/2)/b.metresX,y:(cy-h/2)/b.metresY,
+      x2:(cx+w/2)/b.metresX,y2:(cy+h/2)/b.metresY,angle:Geometry.degrees(angle)};
+  }
+  function adjust(o,b,idx,dx,dy){
+    const m=metrics(o,b), [u,v]=m.local(dx*b.metresX,dy*b.metresY);
+    const threshold=.01;
+    if(!o.freeCorners){
+      const [x,y]=rect[idx];
+      const w=Math.max(threshold,m.w+(x?u:-u));
+      const h=Math.max(threshold,m.h+(y?v:-v));
+      const center=m.world((x-.5)*(w-m.w),(y-.5)*(h-m.h));
+      return resize(o,b,w,h,m.angle,...center);
+    }
+    const p=m.shape.map(([x,y])=>[(x-.5)*m.w,(y-.5)*m.h]);
+    p[idx][0]+=u;p[idx][1]+=v;
+    // Keep a simple convex quadrilateral when reshaping an individual corner.
+    for(let i=0;i<4;i++){
+      const a=p[i],q=p[(i+1)%4],z=p[(i+2)%4];
+      if((q[0]-a[0])*(z[1]-q[1])-(q[1]-a[1])*(z[0]-q[0])<=1e-6)return null;
+    }
+    const xx=p.map(t=>t[0]),yy=p.map(t=>t[1]),left=Math.min(...xx),top=Math.min(...yy);
+    const w=Math.max(...xx)-left,h=Math.max(...yy)-top;
+    if(w<threshold||h<threshold)return null;
+    const next=resize(o,b,w,h,m.angle,...m.world(left+w/2,top+h/2));
+    next.redPoints=p.map(([x,y])=>[(x-left)/w,(y-top)/h]);
+    return next;
+  }
+  return {metrics,resize,adjust};
+})();

@@ -1,6 +1,6 @@
 # Football Training Studio
 
-Version `0.1.0` — eine lokale Anwendung für Trainingsdesign, Planung,
+Version `0.2.0` — eine lokale Anwendung für Trainingsdesign, Planung,
 Katalogisierung und PDF-Archivierung.
 
 Die Anwendung läuft local first: Daten werden ausschließlich lokal
@@ -51,19 +51,6 @@ Für einen Server ohne automatisches Browseröffnen:
 uv run python -m football_training_studio --no-browser
 ```
 
-## Browser-Schnelltest
-
-`Studio-Test.html` kann ohne Python, Installation oder Internet geöffnet
-werden:
-
-```text
-Studio-Test.html
-```
-
-Der Schnelltest nutzt den Browser-Speicher und ist von der Vollversion
-getrennt. Änderungen sind deshalb nicht automatisch in der PDF-/Archivversion
-verfügbar.
-
 ## Projektstruktur
 
 - `frontend/` — statisches Frontend und ausführliche Benutzeranleitung
@@ -80,9 +67,9 @@ Anwendungsdatenordner:
 
 | Betriebssystem | Datenordner |
 |---|---|
-| Windows | `%LOCALAPPDATA%\FootballTrainingStudio\0.1.0` |
-| macOS | `~/Library/Application Support/FootballTrainingStudio/0.1.0` |
-| Linux | `$XDG_DATA_HOME/FootballTrainingStudio/0.1.0` oder `~/.local/share/FootballTrainingStudio/0.1.0` |
+| Windows | `%LOCALAPPDATA%\FootballTrainingStudio\0.2.0` |
+| macOS | `~/Library/Application Support/FootballTrainingStudio/0.2.0` |
+| Linux | `$XDG_DATA_HOME/FootballTrainingStudio/0.2.0` oder `~/.local/share/FootballTrainingStudio/0.2.0` |
 
 ## Entwicklung
 

@@ -7,54 +7,42 @@ const Equipment = (() => {
   };
   const colors = {cone:'#ffb33e', poleUp:'#ffe052', poleFlat:'#ffe052', ring:'#60e6ff'};
   const miniDefault = 1.2;
-  const miniSizes = Array.from({length:11}, (_,i)=>(100+5*i)/100);
   const isPole = type => type==='poleUp' || type==='poleFlat';
   const isGoal = type => ['goal','goal7','goal5','goal3','mini'].includes(type);
   const isMaterial = type => type==='goal' || type==='depot' || Object.prototype.hasOwnProperty.call(labels,type);
   const metres = n => n.toLocaleString('de-DE',{maximumFractionDigits:2})+' m';
-  const rotation = o => ((Math.round((o.angle||0)/45)*45)%360+360)%360;
+  const rotation = o => o.side||o.edgeAnchor ? (o.angle||0) : ((Math.round((o.angle||0)/45)*45)%360+360)%360;
   function width(o) {
     if(o.type==='goal7')return 7.32;
     if(o.type==='goal3')return 3;
     if(o.type==='goal5')return 5;
-    if(o.type==='mini' && Number.isFinite(o.widthM) && o.widthM>0)return o.widthM;
+    if(o.type==='mini')return miniDefault;
     return null;
   }
 
-  function create(type,point,miniWidth=miniDefault) {
+  function create(type,point) {
     const o={type,...point};
     if(colors[type])o.color=colors[type];
-    if(type==='mini')o.widthM=miniWidth;
+    if(type==='mini')o.widthM=miniDefault;
     return o;
   }
 
   function label(o) {
     if(o.type==='depot')return 'Balldepot';
-    if(o.type==='mini'&&width(o)===miniDefault)return labels.mini;
     if(o.type==='goal')return 'Tor (Größe offen)';
-    if(o.type==='mini')return 'Mini-Tor ('+(width(o)?metres(width(o)):'Breite offen')+')';
     return labels[o.type];
   }
 
   function inventory(items) {
     const counts=new Map();
-    const mini=new Map();
     for(const o of items){
       if(!isMaterial(o.type))continue;
       counts.set(o.type,(counts.get(o.type)||0)+1);
-      if(o.type==='mini'){
-        const m=width(o);
-        mini.set(m,(mini.get(m)||0)+1);
-      }
     }
     const lines=[];
     function add(n,name){if(n)lines.push({count:n,name})}
     for(const type of ['goal7','goal5','goal3','mini','goal','ball','depot','cone','poleUp','poleFlat','ring']){
-      if(type==='mini'){
-        for(const m of [...mini.keys()].sort((a,b)=>(a??Infinity)-(b??Infinity))){
-          add(mini.get(m),label({type,widthM:m}));
-        }
-      }else add(counts.get(type),label({type}));
+      add(counts.get(type),label({type}));
     }
     return {counts,lines};
   }
@@ -64,7 +52,7 @@ const Equipment = (() => {
     // Goals drawn in 1.3 and earlier used screen units and had no physical width.
     // Preserve their outline until the coach explicitly chooses a size.
     if(!m){
-      const span=(o.type==='goal'?44:24)*(o.size||1);
+      const span=44*(o.size||1);
       return {span,depth:span*.45,stroke:5};
     }
     const span=m*scale;
@@ -139,6 +127,6 @@ const Equipment = (() => {
       make('path',{...mark,stroke:color,'stroke-width':3.5});
     }
   }
-  return {labels,colors,scaleFor,lineWidth,miniDefault,miniSizes,isPole,isGoal,isMaterial,metres,rotation,
+  return {labels,colors,scaleFor,lineWidth,miniDefault,isPole,isGoal,isMaterial,metres,rotation,
           width,create,label,inventory,extent,draw};
 })();

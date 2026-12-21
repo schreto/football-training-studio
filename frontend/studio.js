@@ -161,7 +161,8 @@ $('updatePlannedItem').onclick=()=>{
   const index=target?.items.findIndex(i=>i.id===entry?.item)??-1;
   if(index<0){resetEntryEdit();showStatus('Die ursprüngliche Form ist nicht mehr in der Einheit.');return}
   working=target;
-  working.items[index]={...Sessions.design(title(),snapshot()),id:entry.item};
+  const previous=working.items[index];
+  working.items[index]={...previous,...Sessions.design(title(),snapshot()),id:entry.item};
   resetEntryEdit();const task=commitPlan();nav('planner');return task;
 };
 function editPlannedItem(item){
@@ -177,7 +178,7 @@ function switchPlan(session){
   if(editingEntry&&editingEntry.session!==session.id)resetEntryEdit();
   working=session;
   if(!data.sessions.includes(session))data.sessions.push(session);
-  data.sessions=data.sessions.filter(p=>p===session||p.scheduled||p.items.length||p.notes||p.name||p.start||p.day);
+  data.sessions=data.sessions.filter(p=>p===session||p.scheduled||p.items.length||p.notes||p.name||p.start||p.day||p.squadSize);
   data.current=session.id;
   const task=persist();nav('planner');return task;
 }
@@ -189,6 +190,211 @@ function changeItems(fn){
   if(!working.items.length)working.scheduled=false;
   renderPlanner();return commitPlan();
 }
+// The editor works on private copies. Cancel never changes the current plan.
+function peopleFor(item){
+  const n=Sessions.playerCount(item);
+  if(n!==null||item.kind!=='pdf')return n;
+  const unit=archive.find(a=>a.id===item.doc)||looseForms.find(a=>a.id===item.doc);
+  return unit?.pages.find(p=>p.page===item.page)?.players||null;
+}
+function participationOf(item){
+  if(item.kind!=='design')return '';
+  const roster=Sessions.roster(item.state.objects);
+  // An explicit planning override does not edit the underlying drawing.
+  return item.groupPlayers!=null&&item.groupPlayers!==roster.total?'':Sessions.participationText(roster);
+}
+function countText(item){
+  const n=peopleFor(item);
+  return n==null?'Anzahl offen':n+' Spieler/-innen'+participationOf(item);
+}
+function groupRoster(items,capacity){
+  let total=0,missing=0;
+  for(const item of items){
+    const n=peopleFor(item);
+    if(n==null)missing++;else total+=n;
+  }
+  if(missing===items.length){
+    const text='Spieleranzahl offen'+(capacity==null?'':' · '+capacity+' anwesend');
+    return {text,warning:true,total,missing};
+  }
+  const remaining=capacity==null?null:capacity-total;
+  let text=(missing?'Mind. ':'')+total+(capacity!=null?' von '+capacity:'')+' Spieler/-innen';
+  if(items.length===1)text+=participationOf(items[0]);
+  if(missing)text+=' · '+missing+'× Anzahl offen';
+  if(remaining<0)text+=' · '+(-remaining)+' zu viel';
+  else if(!missing&&remaining>0)text+=' · '+remaining+' frei';
+  return {text,warning:!!missing||remaining<0,total,missing};
+}
+function slotDuration(slot){
+  if(slot.unknown===slot.items.length)return 'Dauer offen';
+  return (slot.unknown?'≥ ':'')+minutesText(slot.minutes)+(slot.unknown?' · Dauer offen':'');
+}
+function describeSteps(items){
+  return Sessions.steps(items).map(s=>s.parallel?
+    s.items.length+' Gruppen parallel ('+s.items.map(i=>i.title).join(' / ')+')':s.items[0].title).join(' → ');
+}
+function optionalNumber(input){
+  return String(input.value).trim()===''?null:Number(input.value);
+}
+function capacityOf(input){
+  const n=optionalNumber(input);
+  return Number.isSafeInteger(n)&&n>0?n:null;
+}
+function editGroups(slot){
+  const dialog=$('parallelDialog'),rows=$('parallelRows'),squad=$('parallelSquad');
+  const current=working, first=slot.items[0];
+  const options=[];
+  function source(section,caption,make,move=null){
+    options.push({section,caption,make,move});
+    return String(options.length-1);
+  }
+  function copyForm(item){
+    const result=Sessions.clone(item);
+    result.id=Sessions.uuid();delete result.parallelId;
+    return result;
+  }
+  const parts=slot.items.map(item=>({item:Sessions.clone(item),source:null,original:Sessions.clone(item)}));
+  const identical=source('Wiederholen','Gleiche Form wie Gruppe 1',()=>copyForm(parts[0].item));
+  const originals=new Set(slot.items.map(t=>t.id));
+  for(const step of Sessions.steps(current.items)){
+    if(step.parallel||originals.has(step.items[0].id))continue;
+    const item=step.items[0];
+    source('Aus dem Ablauf verschieben',item.title,()=>Sessions.clone(item),item.id);
+  }
+  for(const design of saved)source('Entwürfe',design.title,()=>Sessions.design(design.title,design.state));
+  for(const form of catalogData.forms)source('Katalog · Eigene Formen',form.title,()=>Sessions.design(form.title,form.state));
+  const excluded=new Set(catalogData.removed);
+  for(const unit of [...archive,...looseForms]){
+    for(const page of unit.pages){
+      if(excluded.has(catalogKey(unit,page)))continue;
+      source('Katalog · PDF',page.title+' · '+unit.name+' · S. '+page.page,()=>Sessions.page(unit.id,page));
+    }
+  }
+  function addCopy(){
+    parts.push({item:copyForm(parts[0].item),source:identical,original:null});
+  }
+  squad.value=current.squadSize==null?'':String(current.squadSize);
+  let suggestGroups=!slot.parallel;
+  function suggest(){
+    if(!suggestGroups)return;
+    const n=peopleFor(first),capacity=capacityOf(squad);
+    const expected=n&&capacity?capacity/n:0;
+    // Only change untouched copies, never the coach's own selection.
+    const suggested=Number.isInteger(expected)&&expected>=2&&expected<=12?expected:2;
+    if(parts.length>suggested)parts.splice(suggested);
+    while(parts.length<suggested)addCopy();
+  }
+  suggest();
+  $('parallelTitle').textContent=slot.parallel?'Gruppen bearbeiten':'Parallel planen';
+  $('parallelError').textContent='';
+  function updatePreview(){
+    const items=parts.map(p=>p.item);
+    const status=groupRoster(items,capacityOf(squad));
+    $('parallelRoster').textContent=status.text;
+    $('parallelRoster').classList.toggle('over-limit',status.warning);
+    const minutes=items.filter(i=>i.minutes!=null).map(i=>i.minutes);
+    $('parallelDuration').textContent=items.length+' Gruppen · '+slotDuration({
+      items,unknown:items.length-minutes.length,minutes:minutes.length?Math.max(...minutes):0
+    });
+    $('parallelSave').disabled=parts.length<2;
+  }
+  function picker(part,index){
+    const select=node('select');
+    select.setAttribute('aria-label','Trainingsform für Gruppe '+(index+1));
+    select.id='groupForm-'+index;
+    if(part.original){
+      const o=node('option','',part.original.title);
+      o.value='initial';select.append(o);
+    }
+    let previous='',section;
+    options.forEach((entry,k)=>{
+      if(entry.section!==previous){
+        previous=entry.section;
+        section=node('optgroup');section.label=previous;select.append(section);
+      }
+      const option=node('option','',entry.caption);option.value=String(k);
+      option.disabled=!!entry.move&&parts.some(p=>p!==part&&p.item.id===entry.move);
+      section.append(option);
+    });
+    select.value=part.source??'initial';
+    select.onchange=()=>{
+      suggestGroups=false;
+      const key=select.value;
+      part.source=key;
+      part.item=key==='initial'?Sessions.clone(part.original):options[Number(key)].make();
+      render();
+    };
+    return select;
+  }
+  function groupField(host,part,index,people){
+    const item=part.item, value=people?peopleFor(item):item.minutes;
+    const label=node('label','',people?'Spieler/-innen':'Minuten');
+    const input=node('input');input.type='number';input.inputMode=people?'numeric':'decimal';
+    input.id=(people?'groupPlayers-':'groupMinutes-')+index;
+    input.min=people?'1':'0';input.step=people?'1':'any';input.placeholder='offen';
+    input.value=value==null?'':String(value);
+    input.setAttribute('aria-label',label.textContent+' Gruppe '+(index+1));
+    input.oninput=()=>{
+      suggestGroups=false;
+      const n=optionalNumber(input);
+      if(n!==null&&(!Number.isFinite(n)||n<0||(people&&(!Number.isSafeInteger(n)||n===0))))return;
+      if(!people)item.minutes=n;
+      else if(n===null)delete item.groupPlayers;
+      else item.groupPlayers=n;
+      updatePreview();
+    };
+    input.onchange=()=>{
+      if(people&&input.value==='')input.value=peopleFor(item)??'';
+    };
+    label.append(input);host.append(label);
+  }
+  function render(){
+    rows.replaceChildren();
+    parts.forEach((part,index)=>{
+      const row=node('div','group-editor-row');
+      const main=node('div','group-form-picker');
+      main.append(node('span','group-label','Gruppe '+(index+1)));
+      if(index===0)main.append(node('strong','',first.title));
+      else main.append(picker(part,index));
+      row.append(main);
+      groupField(row,part,index,true);groupField(row,part,index,false);
+      if(index>0){
+        row.append(button('×',()=>{suggestGroups=false;parts.splice(index,1);render()},'compact danger','Gruppe '+(index+1)+' entfernen'));
+      }
+      rows.append(row);
+    });
+    updatePreview();
+  }
+  squad.oninput=()=>{
+    const before=parts.length;suggest();
+    if(parts.length!==before)render();else updatePreview();
+  };
+  $('parallelAdd').onclick=()=>{suggestGroups=false;addCopy();render();$('groupForm-'+(parts.length-1)).focus()};
+  $('parallelCancel').onclick=()=>dialog.close();
+  $('parallelForm').onsubmit=e=>{
+    e.preventDefault();
+    if(current!==working||working.items[slot.index]!==first||parts.length<2)return;
+    const ids=new Set(parts.map(p=>p.item.id));
+    if(ids.size!==parts.length){
+      $('parallelError').textContent='Eine bestehende Form kann nur einmal verschoben werden. Wähle eine Kopie aus dem Katalog.';return;
+    }
+    const groupId=slot.id||Sessions.uuid();
+    const members=parts.map(p=>({...p.item,parallelId:groupId}));
+    const updated=[];
+    for(const item of current.items){
+      if(item===first)updated.push(...members);
+      else if(!originals.has(item.id)&&!ids.has(item.id))updated.push(item);
+    }
+    const capacity=capacityOf(squad);
+    if(capacity===null)delete current.squadSize;else current.squadSize=capacity;
+    current.items=updated;
+    if(editingEntry?.session===working.id&&!updated.some(i=>i.id===editingEntry.item))resetEntryEdit();
+    dialog.close();renderPlanner();
+    showStatus(members.length+' Gruppen parallel eingeplant.');
+    return commitPlan();
+  };
+  render();dialog.showModal();
+}
 function renderTotals(){
   const {minutes,unknown}=Sessions.totals(working.items);
   const start=working.start;
@@ -197,34 +403,63 @@ function renderTotals(){
     start+' Uhr'+(unknown||!working.items.length?'':' – '+Sessions.clock(start,minutes)+' Uhr'):'';
   $('planMissing').hidden=!unknown;
   $('planMissing').textContent=unknown===1?'Eine Dauer ist noch offen.':unknown+' Dauern sind noch offen.';
-  let elapsed=0;
-  working.items.forEach((item,i)=>{
-    const from=$('itemTime-'+i);
-    if(from)from.textContent=elapsed==null?'–':start?Sessions.clock(start,elapsed):'+'+nice(elapsed)+' min';
-    if(item.minutes==null)elapsed=null;
-    else if(elapsed!=null)elapsed+=item.minutes;
-  });
-  $('planCount').textContent=working.items.length===1?'1 Form':working.items.length+' Formen';
+  const steps=Sessions.steps(working.items);
+  for(const slot of steps){
+    const from=slot.from==null?'–':start?Sessions.clock(start,slot.from):'+'+nice(slot.from)+' min';
+    slot.items.forEach((v,n)=>{
+      const stamp=$('itemTime-'+(slot.index+n));if(stamp)stamp.textContent=from;
+    });
+    const usage=groupRoster(slot.items,working.squadSize);
+    const capacity=$('slotRoster-'+slot.index);
+    if(capacity){
+      capacity.textContent=usage.text;capacity.classList.toggle('over-limit',usage.warning);
+    }
+    const duration=$('slotDuration-'+slot.index);
+    if(slot.parallel&&duration)duration.textContent=slotDuration(slot);
+  }
+  $('planCount').textContent=working.items.length===1?'1 Form':working.items.length+' Formen'+
+    (steps.length!==working.items.length?' · '+steps.length+(steps.length===1?' Abschnitt':' Abschnitte'):'');
   $('planHint').textContent=working.scheduled?'Im Kalender · Änderungen werden automatisch gespeichert.':'In Arbeit · Die aktuelle Einheit wird lokal gespeichert.';
   $('schedulePlan').hidden=working.scheduled;
   $('viewPlanDay').hidden=!working.scheduled;
   $('cancelSchedule').hidden=!working.scheduled;
 }
-function planItem(item,index){
-  const row=node('div','plan-row');
+function slotMoves(host,steps,n){
+  const move=delta=>{
+    if(!steps[n+delta])return;
+    return changeItems(items=>{
+      const ordered=steps.slice();
+      const [slot]=ordered.splice(n,1);ordered.splice(n+delta,0,slot);
+      items.splice(0,items.length,...ordered.flatMap(s=>s.items));
+    });
+  };
+  const noun=steps[n].parallel?'Abschnitt':'Form';
+  const up=button('↑',()=>move(-1),'compact',noun+' nach oben');
+  const down=button('↓',()=>move(1),'compact',noun+' nach unten');
+  up.disabled=n===0;down.disabled=n===steps.length-1;
+  host.append(up,down);
+}
+function planItem(steps,n,offset){
+  const slot=steps[n],item=slot.items[offset],index=slot.index+offset;
+  const row=node('div','plan-row'+(slot.parallel?' group-member':''));
   const stamp=node('div','order');
   const start=node('small');start.id='itemTime-'+index;
-  stamp.append(node('strong','',String(index+1).padStart(2,'0')),start);
+  stamp.append(node('strong','',slot.parallel?'Gruppe '+(offset+1):String(n+1).padStart(2,'0')),start);
   const meta=node('div','item-info');
   meta.append(node('strong','',item.title));
+  const size=node('small','slot-roster',countText(item));
+  if(!slot.parallel)size.id='slotRoster-'+index;
+  meta.append(size);
+  const links=node('div','commands');
   if(item.kind==='pdf'){
-    meta.append(pdfLink('/form/'+item.doc+'/'+item.page,'PDF öffnen · Seite '+item.page));
-  }else meta.append(button('Im Designer öffnen',()=>editPlannedItem(item),'plain-link'));
-
+    links.append(pdfLink('/form/'+item.doc+'/'+item.page,'PDF öffnen · Seite '+item.page));
+  }else links.append(button('Im Designer öffnen',()=>editPlannedItem(item),'plain-link'));
+  if(!slot.parallel)links.append(button('Parallel planen',()=>editGroups(slot),'parallel-link'));
+  meta.append(links);
   const length=node('label','minutes');
   const input=node('input');input.type='number';input.min='0';input.step='any';
   input.placeholder='offen';input.value=item.minutes==null?'':String(item.minutes);
-  input.setAttribute('aria-label','Dauer von '+item.title+' in Minuten');
+  input.setAttribute('aria-label','Dauer von '+item.title+(slot.parallel?' · Gruppe '+(offset+1):'')+' in Minuten');
   if(item.kind==='pdf')input.title='Zeitvorschlag aus der PDF prüfen. Die Änderung gilt nur in dieser Einheit.';
   input.oninput=()=>{
     if(input.value!==''&&(!Number.isFinite(+input.value)||+input.value<0))return;
@@ -234,33 +469,60 @@ function planItem(item,index){
   input.onchange=()=>{input.value=item.minutes==null?'':String(item.minutes)};
   length.append(input,'min');
   const commands=node('div','row-ops');
-  const move=delta=>changeItems(list=>{
-    const [current]=list.splice(index,1);
-    list.splice(index+delta,0,current);
-  });
-  const up=button('↑',()=>move(-1),'compact','Form nach oben');
-  const down=button('↓',()=>move(1),'compact','Form nach unten');
-  up.disabled=index===0;down.disabled=index===working.items.length-1;
+  if(!slot.parallel)slotMoves(commands,steps,n);
   const remove=button('×',()=>{
     const last=working.items.length===1&&working.scheduled;
-    if(confirm('„'+item.title+'“ aus der Einheit nehmen?'+(last?' Damit wird auch der Kalendereintrag aufgehoben.':''))){
-      return changeItems(list=>list.splice(index,1));
+    const label=slot.parallel?'Gruppe '+(offset+1)+' · ':'';
+    if(confirm(label+'„'+item.title+'“ aus der Einheit nehmen?'+(last?' Damit wird auch der Kalendereintrag aufgehoben.':''))){
+      return changeItems(items=>{
+        items.splice(index,1);
+        if(slot.parallel&&slot.items.length===2)delete slot.items[1-offset].parallelId;
+        if(editingEntry?.item===item.id)resetEntryEdit();
+      });
     }
-  },'danger compact','Form aus der Einheit entfernen');
-  commands.append(up,down,remove);
+  },'danger compact',slot.parallel?'Gruppe '+(offset+1)+' entfernen':'Form aus der Einheit entfernen');
+  commands.append(remove);
   row.append(stamp,meta,length,commands);
   return row;
+}
+function planBlock(steps,n){
+  const slot=steps[n];
+  if(!slot.parallel)return planItem(steps,n,0);
+  const host=node('section','parallel-block');
+  const heading=node('div','block-header');
+  const title=node('div','block-heading');
+  const duration=node('strong','block-duration');duration.id='slotDuration-'+slot.index;
+  const roster=node('span','slot-roster');roster.id='slotRoster-'+slot.index;
+  title.append(node('strong','',String(n+1).padStart(2,'0')+' · '+slot.items.length+' Gruppen parallel'),duration,roster);
+  const commands=node('div','commands');
+  commands.append(button('Gruppen bearbeiten',()=>editGroups(slot),'parallel-link'),
+    button('Nacheinander',()=>changeItems(()=>{for(const entry of slot.items)delete entry.parallelId}),'sequence-btn',
+      'Alle Gruppen wieder als aufeinanderfolgende Formen einplanen'));
+  slotMoves(commands,steps,n);heading.append(title,commands);host.append(heading);
+  slot.items.forEach((v,i)=>host.append(planItem(steps,n,i)));
+  return host;
 }
 function renderPlanner(){
   $('planName').value=working.name;$('planDay').value=working.day;
   $('planTime').value=working.start;$('planNotes').value=working.notes;
+  $('planSquad').value=working.squadSize==null?'':String(working.squadSize);
   const host=$('planItems');
   host.replaceChildren();
-  if(!working.items.length)host.append(empty('Füge im Designer oder im Katalog die erste Trainingsform hinzu.'));
-  working.items.forEach((item,index)=>host.append(planItem(item,index)));
+  if(!working.items.length)host.append(empty('Füge im Designer oder im Katalog die erste Trainingsform hinzu. Wähle dann „Parallel planen“ für mehrere Gruppen.'));
+  const steps=Sessions.steps(working.items);
+  steps.forEach((slot,n)=>host.append(planBlock(steps,n)));
   if(working.items.some(i=>i.kind==='pdf'))host.append(node('small','pdf-notice','Zeitvorschläge aus PDFs bitte prüfen. Anpassungen gelten nur für diese Einheit.'));
   renderTotals();
 }
+$('planSquad').oninput=()=>{
+  const n=capacityOf($('planSquad'));
+  if(n===null&&$('planSquad').value!=='')return;
+  if(n===null)delete working.squadSize;else working.squadSize=n;
+  renderTotals();return commitPlan();
+};
+$('planSquad').onchange=()=>{
+  $('planSquad').value=working.squadSize==null?'':String(working.squadSize);
+};
 for(const [field,key] of Object.entries({planName:'name',planDay:'day',planTime:'start',planNotes:'notes'})){
   $(field).oninput=()=>{
     const value=$(field).value;
@@ -288,17 +550,29 @@ $('cancelSchedule').onclick=()=>{
 function timeSummary(items){
   const t=Sessions.totals(items);
   if(t.unknown===items.length&&t.unknown)return 'Zeit offen';
-  return minutesText(t.minutes)+(t.unknown?' · '+t.unknown+' offen':'');
+  return (t.unknown?'≥ ':'')+minutesText(t.minutes)+(t.unknown?' · '+t.unknown+' offen':'');
 }
 function printSession(){
   const paper=$('planPrint');
   paper.replaceChildren();
   paper.append(node('h1','',titleOf(working)),node('p','',dayText(working)+' · '+timeSummary(working.items)));
-  working.items.forEach((v,i)=>{
-    const line=node('p','paper-row');
-    line.append(node('span','',(i+1)+'. '+$('itemTime-'+i).textContent),
-      node('strong','',v.title),node('span','',minutesText(v.minutes)));
-    paper.append(line);
+  if(working.squadSize)paper.append(node('p','',working.squadSize+' Spieler/-innen anwesend'));
+  Sessions.steps(working.items).forEach((slot,n)=>{
+    const section=node('section','paper-slot');
+    const start=(n+1)+'. '+$('itemTime-'+slot.index).textContent;
+    if(slot.parallel){
+      const heading=node('p','paper-row paper-parallel');
+      heading.append(node('span','',start),node('strong','',slot.items.length+' Gruppen parallel · '+
+        groupRoster(slot.items,working.squadSize).text),node('span','',slotDuration(slot)));
+      section.append(heading);
+    }
+    slot.items.forEach((v,i)=>{
+      const line=node('p','paper-row');
+      line.append(node('span','',slot.parallel?'Gruppe '+(i+1):start),
+        node('strong','',v.title+' · '+countText(v)),node('span','',minutesText(v.minutes)));
+      section.append(line);
+    });
+    paper.append(section);
   });
   paper.append(node('p','paper-notes',working.notes));
 }
@@ -309,7 +583,7 @@ function planCard(p){
   const card=node('article','unit-card');
   const main=node('div','card-info');
   main.append(node('h2','',titleOf(p)),node('p','',dayText(p)+' · '+p.items.length+(p.items.length===1?' Form':' Formen')+' · '+timeSummary(p.items)));
-  if(p.items.length)main.append(node('small','',p.items.map(v=>v.title).join(' → ')));
+  if(p.items.length)main.append(node('small','',describeSteps(p.items)));
   if(p===working)main.append(node('span','current-tag','Im Planer geöffnet'));
   const commands=node('div','commands');
   commands.append(button('Öffnen',()=>switchPlan(p),'primary'));
@@ -336,7 +610,7 @@ function renderPlanned(){
   const planned=data.sessions.filter(s=>s.scheduled).sort((a,b)=>(a.day+a.start).localeCompare(b.day+b.start));
   const groups=[
     ['Anstehend',planned.filter(s=>s.day>=today)],
-    ['In Arbeit',data.sessions.filter(s=>!s.scheduled&&(s.items.length||s.name||s.day||s.notes||s.start||s===working))],
+    ['In Arbeit',data.sessions.filter(s=>!s.scheduled&&(s.items.length||s.name||s.day||s.notes||s.start||s.squadSize||s===working))],
     ['Vergangene Termine',planned.filter(s=>s.day<today).reverse()]
   ];
   for(const [name,items] of groups){
@@ -370,7 +644,7 @@ function catalogKey(unit,p){return unit.id+':'+p.page}
 function sendDesignToCatalog(){
   if(!data)return showStatus('Der Katalog wird noch geladen.');
   const state=snapshot();
-  const players=state.objects.filter(o=>o.type==='player'||o.type==='keeper').length;
+  const players=Sessions.roster(state.objects).total;
   const category=state.fields.category.trim();
   const form={
     title:title(),players,minutes:Sessions.duration(state.fields),
@@ -403,7 +677,8 @@ function appendOwnForm(host,form){
   const card=node('article','unit-card form-card');
   const info=node('div','card-info');
   info.append(node('h2','',form.title),node('p','',
-    [form.players+' Spieler/-innen',minutesText(form.minutes),...form.categories,...form.rules].join(' · ')),
+    [form.players+' Spieler/-innen'+Sessions.participationText(Sessions.roster(form.state.objects)),
+      minutesText(form.minutes),...form.categories,...form.rules].join(' · ')),
     node('small','dot-plan','Eigene Form'));
   const commands=node('div','commands');
   commands.append(button('Im Designer öffnen',()=>{
@@ -688,7 +963,7 @@ function calendarEntry(event){
     },'plain-link danger'));
   }else{
     entry.append(node('p','',[unit.start?unit.start+' Uhr':'',timeSummary(unit.items)].filter(Boolean).join(' · ')));
-    entry.append(node('small','',unit.items.map(v=>v.title).join(' → ')));
+    entry.append(node('small','',describeSteps(unit.items)));
     entry.append(button('Einheit öffnen',()=>switchPlan(unit),'plain-link'));
   }
   return entry;
